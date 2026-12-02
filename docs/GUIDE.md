@@ -15,7 +15,11 @@ Rekordbox keeps a **History** playlist for every session, named like `HISTORY 20
 | Library | File the app reads | Contains |
 |---|---|---|
 | This computer | `~/Library/Pioneer/rekordbox/master.db` | Sets played in Rekordbox, plus USB histories that Rekordbox imported |
-| USB stick | `/Volumes/<stick>/PIONEER/rekordbox/exportLibrary.db` | Sets played on CDJs/XDJs from that stick, until Rekordbox imports them |
+| USB stick (Rekordbox 7 export) | `/Volumes/<stick>/PIONEER/rekordbox/exportLibrary.db` | Sets played on CDJs/XDJs from that stick, until Rekordbox imports them |
+
+Rekordbox 6 and 7 store `master.db` the same way (same encryption, same tables), so both work.
+This was checked against the Rekordbox 6 test database that ships with pyrekordbox.
+Rekordbox 6 USB exports are different: they only contain the older `export.pdb`, which this app doesn't read.
 
 History folders are skipped. Sets with no tracks still appear in the Sets list and exports, but don't count towards stats.
 
@@ -79,6 +83,7 @@ Re-exporting overwrites the same files. Characters that aren't allowed in file n
 | macOS won't open `start.command` | Right-click → **Open** → **Open**. If it's "not executable": `chmod +x start.command`. |
 | *"No Rekordbox library found"* | Rekordbox has never been run on this Mac and no USB is plugged in. Run `./start.command list` to see what's detected. |
 | My USB doesn't show up | Press **↻ Rescan**. The stick must contain `PIONEER/rekordbox/exportLibrary.db`, which Rekordbox 7 creates when exporting. Older sticks with only `export.pdb` aren't supported yet. |
+| My Rekordbox 6 USB stick isn't read | Rekordbox 6 sticks only have `export.pdb`. Plug the stick in while Rekordbox is open so it imports the stick's play history, then use your computer's `master.db`. |
 | Latest set is missing | Quit Rekordbox and press **↻ Rescan**. Rekordbox writes history when the session ends. |
 | An error box mentions `sqlcipher` or "file is not a database" | The database is encrypted with an unknown key. Usually that means a very new Rekordbox version. Update with `.venv/bin/pip install -U pyrekordbox`. |
 | Port 8765 is busy | The app automatically tries the next free port (8766, 8767…). Use the address it prints. |

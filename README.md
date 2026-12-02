@@ -76,7 +76,8 @@ Yes. Neither version ever changes your files:
 
 ## Limitations
 
-- USB sticks need the `exportLibrary.db` file that Rekordbox 7 writes. Sticks that only have the older `export.pdb` aren't read yet.
+- **Rekordbox 6 and 7 libraries** (`master.db`) both work; they use the same format.
+- **USB sticks** need the `exportLibrary.db` file that Rekordbox 7 writes. Sticks exported by Rekordbox 6 only have the older `export.pdb`, which isn't read. Workaround: plug the stick in while Rekordbox is open so it imports the stick's play history, then open your `master.db` instead.
 - Tracks are matched by artist and title, so the same song from two different files counts as one track.
 - Rekordbox libraries are encrypted. Both versions use the key published by [pyrekordbox](https://github.com/dylanljones/pyrekordbox), so a future Rekordbox update could break reading until that's updated.
 

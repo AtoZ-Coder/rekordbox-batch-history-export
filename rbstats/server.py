@@ -91,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "label": label,
                         "histories": [asdict(h) for h in reversed(hs)],
-                        "stats": stats.compute(hs),
+                        "stats": stats.compute(hs, top=None),  # all tracks: the page slices the top 25
                     }
                 )
 

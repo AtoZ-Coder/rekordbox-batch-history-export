@@ -11,7 +11,7 @@ def _track_key(artist: str, title: str) -> str:
     return f"{artist.strip().casefold()}\x00{title.strip().casefold()}"
 
 
-def compute(histories: list[History], top: int = 25) -> dict:
+def compute(histories: list[History], top: int | None = 25) -> dict:
     plays = Counter()
     display: dict[str, dict] = {}
     last_played: dict[str, str] = {}
@@ -45,7 +45,7 @@ def compute(histories: list[History], top: int = 25) -> dict:
                 bpm_buckets[f"{lo}-{lo + 4}"] += 1
             seconds += t.length or 0
 
-    def ranked(counter: Counter, n: int = top):
+    def ranked(counter: Counter, n: int | None = 25):
         return [{"name": k, "count": v} for k, v in counter.most_common(n)]
 
     top_tracks = [

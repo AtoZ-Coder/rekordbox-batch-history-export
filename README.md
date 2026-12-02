@@ -27,8 +27,7 @@ Tip: close Rekordbox first so you see its latest histories.
 | Library | Path |
 |---|---|
 | This computer (macOS) | `~/Library/Pioneer/rekordbox/master.db` |
-| This computer (Windows) | `%APPDATA%\Pioneer\rekordbox\master.db` |
-| USB sticks | `<drive>/PIONEER/rekordbox/exportLibrary.db` |
+| USB sticks | `/Volumes/<stick>/PIONEER/rekordbox/exportLibrary.db` |
 
 USB support needs a stick exported by Rekordbox 7 (which writes `exportLibrary.db`). Sticks with only the older `export.pdb` aren't read yet.
 

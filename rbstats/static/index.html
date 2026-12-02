@@ -142,7 +142,7 @@ function renderStats() {
     <div class="grid">
       <div class="card wide"><h2>Most played tracks</h2>
         <table><tr><th></th><th>Track</th><th>Genre</th><th class="n">BPM</th><th class="n">Last</th><th class="n">Plays</th></tr>
-        ${st.top_tracks.map((t, i) => `<tr><td class="rank">${i + 1}</td>
+        ${st.top_tracks.slice(0, 25).map((t, i) => `<tr><td class="rank">${i + 1}</td>
           <td>${esc(t.title)}<div class="sub">${esc(t.artist)}</div></td><td class="sub">${esc(t.genre)}</td>
           <td class="n">${t.bpm ? Math.round(t.bpm) : ""}</td><td class="n sub">${esc(t.last_played)}</td><td class="n"><b>${t.count}</b></td></tr>`).join("")}
         </table></div>
@@ -181,20 +181,14 @@ function renderSets() {
 function renderTracks() {
   const el = $("#tab-tracks");
   if (!data) { el.innerHTML = ""; return; }
-  const map = new Map();
-  for (const h of data.histories) for (const t of h.tracks) {
-    const k = (t.artist + "\0" + t.title).toLowerCase();
-    const e = map.get(k) || { ...t, count: 0, last: "" };
-    e.count++; if (h.date > e.last) e.last = h.date; map.set(k, e);
-  }
-  const all = [...map.values()].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
+  const all = data.stats.top_tracks;
   el.innerHTML = `<input type="search" id="q" placeholder="Search ${all.length} tracks by title, artist or genre…"><div class="card"><table id="tt"></table></div>`;
   const draw = q => {
     q = q.toLowerCase();
     const rows = all.filter(t => !q || `${t.title} ${t.artist} ${t.genre}`.toLowerCase().includes(q)).slice(0, 500);
     $("#tt").innerHTML = `<tr><th>Track</th><th>Genre</th><th class="n">BPM</th><th class="n">Last played</th><th class="n">Plays</th></tr>` +
       rows.map(t => `<tr><td>${esc(t.title)}<div class="sub">${esc(t.artist)}</div></td><td class="sub">${esc(t.genre)}</td>
-        <td class="n">${t.bpm ? Math.round(t.bpm) : ""}</td><td class="n sub">${esc(t.last)}</td><td class="n"><b>${t.count}</b></td></tr>`).join("");
+        <td class="n">${t.bpm ? Math.round(t.bpm) : ""}</td><td class="n sub">${esc(t.last_played)}</td><td class="n"><b>${t.count}</b></td></tr>`).join("");
   };
   $("#q").oninput = e => draw(e.target.value); draw("");
 }

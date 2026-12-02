@@ -7,11 +7,8 @@ copy is opened, so nothing ever writes to your library or your USB.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import shutil
-import string
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,29 +44,7 @@ class Source:
 # --------------------------------------------------------------------- discovery
 
 
-def _local_master_db() -> Path | None:
-    candidates = []
-    if sys.platform == "darwin":
-        candidates.append(Path.home() / "Library/Pioneer/rekordbox/master.db")
-    elif os.name == "nt":
-        appdata = os.environ.get("APPDATA")
-        if appdata:
-            candidates.append(Path(appdata) / "Pioneer/rekordbox/master.db")
-    return next((p for p in candidates if p.exists()), None)
-
-
-def _volume_roots() -> list[Path]:
-    if sys.platform == "darwin":
-        root = Path("/Volumes")
-        return [p for p in root.iterdir() if p.is_dir()] if root.exists() else []
-    if os.name == "nt":
-        return [Path(f"{d}:\\") for d in string.ascii_uppercase if Path(f"{d}:\\").exists()]
-    roots = []
-    for base in (Path("/media"), Path("/run/media"), Path("/mnt")):
-        if base.exists():
-            roots += [p for p in base.glob("*") if p.is_dir()]
-            roots += [p for p in base.glob("*/*") if p.is_dir()]
-    return roots
+LOCAL_DB = Path.home() / "Library/Pioneer/rekordbox/master.db"  # shortcut: macOS only, add %APPDATA% path if Windows is ever needed
 
 
 def _sid(path: Path) -> str:
@@ -79,10 +54,9 @@ def _sid(path: Path) -> str:
 def find_sources() -> list[Source]:
     """Return every library we can see right now. Call again after plugging in a USB."""
     found: list[Source] = []
-    local = _local_master_db()
-    if local:
-        found.append(Source(_sid(local), "This computer (Rekordbox)", "local", local))
-    for vol in _volume_roots():
+    if LOCAL_DB.exists():
+        found.append(Source(_sid(LOCAL_DB), "This computer (Rekordbox)", "local", LOCAL_DB))
+    for vol in Path("/Volumes").glob("*"):
         db = vol / "PIONEER" / "rekordbox" / "exportLibrary.db"
         try:
             if db.exists():

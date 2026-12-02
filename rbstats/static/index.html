@@ -24,6 +24,11 @@
   select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
     border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   button:hover, select:hover { border-color: var(--muted); }
+  label.btn { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; background: var(--panel); }
+  label.btn:hover { border-color: var(--muted); }
+  .welcome { max-width: 640px; margin: 24px auto; }
+  .welcome li { margin: 6px 0; }
+  code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tabs { display: flex; gap: 4px; margin-left: auto; }
   .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -67,7 +72,8 @@
 <header>
   <h1>Rekordbox <span>Stats</span></h1>
   <select id="source" aria-label="Library"></select>
-  <button id="refresh" title="Rescan for USB sticks">↻ Rescan</button>
+  <button id="refresh" title="Rescan for USB sticks" hidden>↻ Rescan</button>
+  <label class="btn" id="open" hidden>Open library file…<input type="file" id="file" accept=".db" multiple hidden></label>
   <button id="export" class="primary">Export TXT</button>
   <div class="tabs">
     <button data-tab="stats" class="on">Stats</button>
@@ -77,14 +83,31 @@
 </header>
 <main>
   <div class="msg" id="msg"></div>
+  <section id="welcome" class="card welcome" hidden>
+    <h2>Open your Rekordbox library</h2>
+    <p>Everything happens in your browser. Your files are never uploaded.</p>
+    <p>Press <b>Open library file…</b> and pick one or more of these (close Rekordbox first):</p>
+    <ul>
+      <li><b>USB stick:</b> <code>PIONEER/rekordbox/exportLibrary.db</code> on the stick</li>
+      <li><b>Mac:</b> <code>~/Library/Pioneer/rekordbox/master.db</code>. In the file picker press <b>Cmd+Shift+G</b> and paste <code>~/Library/Pioneer/rekordbox</code></li>
+      <li><b>Windows:</b> <code>%APPDATA%\Pioneer\rekordbox\master.db</code>. Paste that path into the file picker's address bar</li>
+    </ul>
+    <p class="sub">Pick several files to combine your computer and USB sticks. Works with Rekordbox 6/7 libraries and USB sticks exported by Rekordbox 7.</p>
+  </section>
   <section id="tab-stats"></section>
   <section id="tab-sets" hidden></section>
   <section id="tab-tracks" hidden></section>
 </main>
-<script>
+<script type="module">
+import { compute, combine, sortSets, historyText, safeName } from "./stats.js";
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let data = null, current = localStorage.getItem("rb-source") || "all";
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let data = null, current = store.get("rb-source") || "all";
+let server = false;      // true when run by the Mac app (python -m rbstats), false on GitHub Pages
+let libs = [];           // [{id, label, histories|null}]
 
 function msg(text) { const m = $("#msg"); m.textContent = text || ""; m.style.display = text ? "block" : "none"; }
 
@@ -93,24 +116,82 @@ async function api(path, opts) {
   if (!r.ok) throw new Error(j.error || r.statusText); return j;
 }
 
-async function loadSources() {
-  const srcs = await api("/api/sources");
-  const sel = $("#source");
+async function histories(lib) {
+  lib.histories ??= (await api("api/histories?source=" + encodeURIComponent(lib.id))).histories;
+  return lib.histories;
+}
+
+function fillPicker() {
   const opts = [];
-  if (srcs.length > 1) opts.push(`<option value="all">All libraries (${srcs.length})</option>`);
-  for (const s of srcs) opts.push(`<option value="${s.id}">${esc(s.label)}</option>`);
-  sel.innerHTML = opts.join("");
-  if (!srcs.length) { msg("No Rekordbox library found. Plug in a USB that was exported from Rekordbox, then press Rescan."); data = null; render(); return; }
-  if (![...sel.options].some(o => o.value === current)) current = sel.options[0].value;
-  sel.value = current;
+  if (libs.length > 1) opts.push(`<option value="all">All libraries (${libs.length})</option>`);
+  for (const l of libs) opts.push(`<option value="${esc(l.id)}">${esc(l.label)}</option>`);
+  $("#source").innerHTML = opts.join("");
+  $("#source").hidden = !libs.length;
+  $("#export").hidden = !libs.length;
+  $("#welcome").hidden = server || libs.length > 0;
+  if (libs.length && !libs.some(l => l.id === current) && !(current === "all" && libs.length > 1)) current = libs[0].id;
+  $("#source").value = current;
+}
+
+async function loadSources() {
+  libs = (await api("api/sources")).map(s => ({ ...s, histories: null }));
+  fillPicker();
+  if (!libs.length) { msg("No Rekordbox library found. Plug in a USB that was exported from Rekordbox, then press Rescan."); data = null; render(); return; }
   await loadData();
 }
 
 async function loadData() {
+  if (!libs.length) { data = null; render(); return; }
   msg("Loading…");
-  try { data = await api("/api/data?source=" + encodeURIComponent(current)); msg(""); }
-  catch (e) { data = null; msg(e.message); }
+  try {
+    let label, hs;
+    if (current === "all") {
+      label = "All libraries";
+      hs = combine(await Promise.all(libs.map(async l => ({ label: l.label, histories: await histories(l) }))));
+    } else {
+      const lib = libs.find(l => l.id === current);
+      label = lib.label; hs = sortSets(await histories(lib));
+    }
+    data = { label, histories: [...hs].reverse(), stats: compute(hs) };
+    msg("");
+  } catch (e) { data = null; msg(e.message); }
   render();
+}
+
+async function openFiles(files) {
+  msg("Loading the database engine (first time only, about 4 MB)…");
+  const { readLibrary } = await import("./reader.js");
+  for (const file of files) {
+    msg(`Reading ${file.name}…`);
+    try {
+      const { kind, histories } = await readLibrary(file);
+      const n = libs.filter(l => l.kind === kind).length + 1;
+      const label = (kind === "usb" ? "USB" : "Rekordbox library") + (n > 1 ? ` ${n}` : "");
+      libs.push({ id: `file${libs.length}`, label, kind, histories });
+      current = libs.length > 1 ? "all" : libs[0].id;
+    } catch (e) { msg(e.message); return; }
+  }
+  fillPicker();
+  await loadData();
+}
+
+function download(name, blob) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function exportZip() {
+  if (!window.JSZip) await new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement("script"),
+    { src: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", onload: ok, onerror: () => fail(new Error("Couldn't load the zip library.")) })));
+  const zip = new JSZip(), used = new Set();
+  for (const h of [...data.histories].reverse()) {
+    let base = safeName(h.name), name = base, n = 2;
+    while (used.has(name.toLowerCase())) name = `${base} (${n++})`;
+    used.add(name.toLowerCase());
+    zip.file(name + ".txt", historyText(h));
+  }
+  download("Rekordbox_Histories.zip", await zip.generateAsync({ type: "blob" }));
+  msg(`Downloaded ${data.histories.length} histories as Rekordbox_Histories.zip`);
 }
 
 function bars(items, label = d => d.name) {
@@ -163,18 +244,17 @@ function renderSets() {
   selectedSet = Math.min(selectedSet, hs.length - 1);
   const h = hs[selectedSet];
   const fmt = sec => sec ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : "";
-  // server index is in ascending order; we display newest first
-  const serverIndex = hs.length - 1 - selectedSet;
   el.innerHTML = `<div class="sets">
     <div class="card setlist">${hs.map((x, i) => `<div data-i="${i}" class="${i === selectedSet ? "on" : ""}">
       ${esc(x.name)}<div class="sub">${esc(x.date)} · ${x.tracks.length} tracks</div></div>`).join("")}</div>
     <div class="card"><h2>${esc(h.name)}</h2>
-      <p><a href="/api/history.txt?source=${encodeURIComponent(current)}&index=${serverIndex}">Download .txt</a></p>
+      <p><button id="dl-set">Download .txt</button></p>
       ${h.tracks.length ? `<table><tr><th></th><th>Track</th><th>Genre</th><th class="n">BPM</th><th>Key</th><th class="n">Time</th></tr>
       ${h.tracks.map((t, i) => `<tr><td class="rank">${i + 1}</td><td>${esc(t.title)}<div class="sub">${esc(t.artist)}</div></td>
         <td class="sub">${esc(t.genre)}</td><td class="n">${t.bpm ? t.bpm.toFixed(1) : ""}</td><td>${esc(t.key)}</td><td class="n sub">${fmt(t.length)}</td></tr>`).join("")}
       </table>` : `<p class="sub">(no tracks)</p>`}
     </div></div>`;
+  $("#dl-set").onclick = () => download(safeName(h.name) + ".txt", new Blob([historyText(h)], { type: "text/plain" }));
   el.querySelectorAll(".setlist [data-i]").forEach(d => d.onclick = () => { selectedSet = +d.dataset.i; renderSets(); });
 }
 
@@ -199,14 +279,22 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
   for (const t of ["stats", "sets", "tracks"]) $("#tab-" + t).hidden = t !== b.dataset.tab;
 });
-$("#source").onchange = e => { current = e.target.value; localStorage.setItem("rb-source", current); selectedSet = 0; loadData(); };
-$("#refresh").onclick = loadSources;
+$("#source").onchange = e => { current = e.target.value; store.set("rb-source", current); selectedSet = 0; loadData(); };
+$("#refresh").onclick = () => loadSources().catch(e => msg(e.message));
+$("#file").onchange = e => { openFiles([...e.target.files]); e.target.value = ""; };
 $("#export").onclick = async () => {
-  try { const r = await api("/api/export?source=" + encodeURIComponent(current), { method: "POST" });
-    msg(`Exported ${r.count} histories to ${r.folder}`); }
-  catch (e) { msg(e.message); }
+  try {
+    if (!server) return await exportZip();
+    const r = await api("api/export?source=" + encodeURIComponent(current), { method: "POST" });
+    msg("Exported to " + r.folders.join(", "));
+  } catch (e) { msg(e.message); }
 };
-loadSources().catch(e => msg(e.message));
+
+try { server = (await fetch("api/sources")).headers.get("content-type")?.includes("json"); } catch {}
+$("#refresh").hidden = !server;
+$("#open").hidden = server;
+if (server) loadSources().catch(e => msg(e.message));
+else { current = "all"; fillPicker(); }
 </script>
 </body>
 </html>

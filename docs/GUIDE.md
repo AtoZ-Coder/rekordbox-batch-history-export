@@ -1,6 +1,7 @@
 # Rekordbox Stats: Guide
 
 - [Where your play history comes from](#where-your-play-history-comes-from)
+- [Web app or Mac app?](#web-app-or-mac-app)
 - [The app, tab by tab](#the-app-tab-by-tab)
 - [Using a USB stick](#using-a-usb-stick)
 - [Exporting tracklists](#exporting-tracklists)
@@ -17,6 +18,10 @@ Rekordbox keeps a **History** playlist for every session, named like `HISTORY 20
 | USB stick | `/Volumes/<stick>/PIONEER/rekordbox/exportLibrary.db` | Sets played on CDJs/XDJs from that stick, until Rekordbox imports them |
 
 History folders are skipped. Sets with no tracks still appear in the Sets list and exports, but don't count towards stats.
+
+## Web app or Mac app?
+
+The **[web app](https://atoz-coder.github.io/rekordbox-batch-history-export/)** needs no install: press *Open library file…* and pick your `master.db` or a USB's `exportLibrary.db` (the README says where they are). The **Mac app** (`start.command`) finds your library and plugged-in USB sticks automatically, and exports straight to your Desktop. The pages, tabs and numbers are identical in both.
 
 ## The app, tab by tab
 
@@ -37,7 +42,9 @@ The library drop-down is remembered between visits.
 
 1. Export your playlists to the stick from Rekordbox 7 as usual.
 2. DJ with it. The CDJ/XDJ writes the history onto the stick.
-3. Plug it into your Mac and press **↻ Rescan**. It appears as `USB: <stick name>`.
+3. Plug it into your computer.
+   - *Mac app:* press **↻ Rescan**. It appears as `USB: <stick name>`.
+   - *Web app:* press **Open library file…** and pick `PIONEER/rekordbox/exportLibrary.db` on the stick. Select it together with your `master.db` to see both at once.
 
 Pick **All libraries** to combine the Mac and every connected stick. If Rekordbox has already imported a set from the stick, it would otherwise appear twice. Sets with the same date and the same tracks in the same order are counted once.
 
@@ -45,7 +52,7 @@ You can unplug the stick at any time. The app only reads it while loading.
 
 ## Exporting tracklists
 
-**Export TXT** writes one file per set:
+In the **web app**, **Export TXT** downloads `Rekordbox_Histories.zip` with one `.txt` per set. In the **Mac app** it writes them to your Desktop:
 
 ```
 ~/Desktop/Rekordbox_Histories/This computer (Rekordbox)/HISTORY 2026-11-28.txt
@@ -64,6 +71,9 @@ Re-exporting overwrites the same files. Characters that aren't allowed in file n
 
 | Problem | Fix |
 |---|---|
+| Web app: can't find `master.db` on a Mac | The Library folder is hidden. In the file picker press **Cmd+Shift+G**, paste `~/Library/Pioneer/rekordbox` and press Enter. |
+| Web app: *"isn't a Rekordbox … database"* | Pick `master.db` (not `master.backup…db` or `datafile.edb`) or `exportLibrary.db`. If it is the right file, your Rekordbox version may be newer than this app supports. |
+| Web app: stuck on "Loading the database engine" | The ~4 MB engine comes from cdn.jsdelivr.net. Check your connection, and that an ad blocker or company network isn't blocking it. |
 | *"needs Python 3.11 or newer"* | Install Python from [python.org](https://www.python.org/downloads/) or `brew install python`, then double-click `start.command` again. |
 | *"Setup failed"* | Check your internet connection and run it again. To start over: `rm -rf .venv`. |
 | macOS won't open `start.command` | Right-click → **Open** → **Open**. If it's "not executable": `chmod +x start.command`. |
@@ -78,34 +88,45 @@ Still stuck? Open an issue with the output of `./start.command list` and any err
 
 ## How it works
 
+One page (`rbstats/static/index.html`) runs in two modes. When it loads, it asks for `api/sources`:
+- **Mac app** (`python -m rbstats`): the request succeeds, so Python finds and reads the libraries and the page shows them.
+- **Web app** (GitHub Pages): there's no server, so the page shows *Open library file…* and reads the files itself with `reader.js`.
+
+Statistics, set ordering, merging and the `.txt` format live in one place, `stats.js`, which both modes use.
+
 ```
-start.command        sets up .venv on first run, then runs `python -m rbstats`
+start.command          sets up .venv on first run, then runs `python -m rbstats`
 rbstats/
-  sources.py         finds libraries, copies each DB to a temp dir, loads histories
-  stats.py           turns histories into statistics
-  export.py          writes .txt tracklists
-  server.py          local web server (Python standard library) + JSON API
-  static/index.html  the whole UI: plain HTML/CSS/JS, no build step, no CDN
-tests/               unit tests: python -m unittest
+  sources.py           Mac app: finds libraries, copies each DB to a temp dir, loads histories (pyrekordbox)
+  export.py            Mac app: writes .txt files to the Desktop
+  server.py            Mac app: local web server (Python standard library) + JSON API
+  static/              the web app, published as-is to GitHub Pages
+    index.html         UI (plain HTML/CSS/JS, no build step)
+    stats.js           statistics, merging, .txt format (shared by both modes)
+    reader.js          web app: decrypts and queries a picked .db file in the browser
+tests/                 python -m unittest  ·  node --test tests/*.mjs
+.github/workflows/     runs the JS tests and publishes rbstats/static to GitHub Pages on push to main
 ```
 
-**Read-only by design.** `sources._snapshot` copies the database (plus any `-wal`/`-shm` journal files) to a temp folder. pyrekordbox opens the copy, and the copy is deleted afterwards. Loaded libraries are cached in memory until the database file changes.
+**Read-only by design.**
+- *Mac app:* `sources._snapshot` copies the database (plus any `-wal`/`-shm` files) to a temp folder. pyrekordbox opens the copy, which is deleted afterwards.
+- *Web app:* the picked file is read into memory and opened with [sqlcipher-wasm](https://github.com/7mind/sqlcipher-wasm), SQLCipher compiled to WebAssembly and loaded from jsDelivr (pinned to v1.4.0). Nothing is sent anywhere.
+- *Both:* Rekordbox databases are encrypted. They're opened with the keys pyrekordbox publishes; `reader.js` stores them obfuscated in the same way pyrekordbox does.
 
-**Data model.** Both libraries are normalised to the same shape:
+**Data model.** Every library is normalised to the same shape:
 
 ```
-History(name, date "YYYY-MM-DD", tracks=[Track(title, artist, genre, bpm, key, length_seconds)])
+{name, date: "YYYY-MM-DD", tracks: [{title, artist, genre, bpm, key, length (seconds)}]}
 ```
 
 The date comes from the set name (`HISTORY 2026-11-28`) and falls back to the creation date.
 
-**API** (only on `127.0.0.1`):
+**Mac app API** (only on `127.0.0.1`):
 
 | Endpoint | Returns |
 |---|---|
 | `GET /api/sources` | Libraries found right now |
-| `GET /api/data?source=<id\|all>` | `{label, histories, stats}` |
-| `GET /api/history.txt?source=<id>&index=<n>` | One set as a text download |
-| `POST /api/export?source=<id\|all>` | Writes `.txt` files to the Desktop, returns the folder |
+| `GET /api/histories?source=<id>` | `{label, histories}` for one library |
+| `POST /api/export?source=<id\|all>` | Writes `.txt` files to the Desktop (one folder per library), returns the folders |
 
-**Dependencies.** The only dependency is `pyrekordbox`, which brings SQLAlchemy and `sqlcipher3-wheels` for the encrypted databases. Keep it that way: the server and UI deliberately use only the standard library and plain JS.
+**Dependencies.** The Mac app needs only `pyrekordbox`. The web app loads two pinned files from CDNs: sqlcipher-wasm (jsDelivr), plus JSZip (cdnjs) only when you export. There's no build step.

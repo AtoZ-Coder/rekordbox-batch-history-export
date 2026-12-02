@@ -82,3 +82,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 See [docs/GUIDE.md#how-it-works](docs/GUIDE.md#how-it-works) for the code layout and API.
 
 Built on [pyrekordbox](https://github.com/dylanljones/pyrekordbox). Not affiliated with AlphaTheta or Pioneer DJ.
+
+## License
+
+[MIT](LICENSE)

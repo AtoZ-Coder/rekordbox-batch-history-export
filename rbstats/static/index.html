@@ -34,9 +34,9 @@
   .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   main { max-width: 1100px; margin: 0 auto; padding: 20px; }
   .msg { padding: 10px 14px; border-radius: 8px; background: var(--accent-soft); margin-bottom: 16px; display: none; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin-bottom: 20px; }
   .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .kpi b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .kpi small { color: var(--muted); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
@@ -45,7 +45,7 @@
   table { width: 100%; border-collapse: collapse; }
   td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
-  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.rank { color: var(--muted); width: 28px; font-variant-numeric: tabular-nums; }
   .sub { color: var(--muted); font-size: 12px; }
   .bars .row { display: grid; grid-template-columns: minmax(70px, 38%) 1fr 40px; gap: 8px; align-items: center; margin: 4px 0; }
@@ -60,9 +60,9 @@
   .sets { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
   @media (max-width: 760px) { .sets { grid-template-columns: 1fr; } header { padding: 12px 16px; } main { padding: 16px; } }
   .setlist { max-height: 70vh; overflow: auto; padding: 0; }
-  .setlist div { padding: 8px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
-  .setlist div:hover { background: var(--bg); }
-  .setlist div.on { background: var(--accent-soft); }
+  .setlist > div { padding: 8px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .setlist > div:hover { background: var(--bg); }
+  .setlist > div.on { background: var(--accent-soft); }
   input[type=search] { font: inherit; width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
     background: var(--panel); color: var(--ink); margin-bottom: 10px; }
   .empty { color: var(--muted); padding: 40px; text-align: center; }
@@ -92,7 +92,7 @@
       <li><b>Mac:</b> <code>~/Library/Pioneer/rekordbox/master.db</code>. In the file picker press <b>Cmd+Shift+G</b> and paste <code>~/Library/Pioneer/rekordbox</code></li>
       <li><b>Windows:</b> <code>%APPDATA%\Pioneer\rekordbox\master.db</code>. Paste that path into the file picker's address bar</li>
     </ul>
-    <p class="sub">Pick several files to combine your computer and USB sticks. Works with Rekordbox 6/7 libraries and USB sticks exported by Rekordbox 7.</p>
+    <p class="sub">Press Open library file… again to add more files, for example your computer and a USB stick. Works with Rekordbox 6/7 libraries and USB sticks exported by Rekordbox 7.</p>
   </section>
   <section id="tab-stats"></section>
   <section id="tab-sets" hidden></section>
@@ -215,9 +215,9 @@ function renderStats() {
   const kpi = (v, l) => `<div class="kpi"><b>${v}</b><small>${l}</small></div>`;
   el.innerHTML = `
     <div class="kpis">
-      ${kpi(s.sets, "sets")}${kpi(s.plays, "tracks played")}${kpi(s.unique_tracks, "unique tracks")}
-      ${kpi(s.unique_artists, "artists")}${kpi(s.hours, "hours of music")}${kpi(s.avg_tracks_per_set, "tracks per set")}
-      ${kpi(s.repeat_rate + "%", "plays that were repeats")}
+      ${kpi(s.sets, "sets")}${kpi(s.plays, "plays")}${kpi(s.unique_tracks, "different tracks")}
+      ${kpi(s.unique_artists, "artists")}${kpi(s.hours, "hours")}${kpi(s.avg_tracks_per_set, "tracks per set")}
+      ${kpi(s.repeat_rate + "%", "repeat plays")}
     </div>
     <p class="sub">${esc(data.label)} · ${esc(s.first_set)} → ${esc(s.last_set)}</p>
     <div class="grid">

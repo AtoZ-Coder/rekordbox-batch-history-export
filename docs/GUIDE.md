@@ -93,6 +93,20 @@ Still stuck? Open an issue with the output of `./start.command list` and any err
 
 ## How it works
 
+**Run it from source**
+
+```bash
+git clone https://github.com/AtoZ-Coder/rekordbox-batch-history-export.git && cd rekordbox-batch-history-export
+./start.command            # Mac app (creates .venv on first run)
+./start.command list       # show which libraries were found
+./start.command export     # export every library to ~/Desktop/Rekordbox_Histories/
+.venv/bin/python -m unittest
+node --test tests/*.mjs
+```
+
+To work on the web app, serve `rbstats/static/` with any static server (e.g. `python3 -m http.server -d rbstats/static`). README screenshots in `docs/images/` use made-up demo data, never a real library.
+
+
 One page (`rbstats/static/index.html`) runs in two modes. When it loads, it asks for `api/sources`:
 - **Mac app** (`python -m rbstats`): the request succeeds, so Python finds and reads the libraries and the page shows them.
 - **Web app** (GitHub Pages): there's no server, so the page shows *Open library file…* and reads the files itself with `reader.js`.

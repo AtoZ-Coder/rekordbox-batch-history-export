@@ -1,99 +1,138 @@
-# Rekordbox Stats
+<div align="center">
 
-See every DJ set you've played in Rekordbox, export the tracklists as text, and find out what you actually play most.
+# 🎧 Rekordbox Stats
 
-### ▶ [Open the web app](https://atoz-coder.github.io/rekordbox-batch-history-export/)
+**See what you really play.**<br>
+Every set from your Rekordbox history, your most played tracks, and clean tracklists to share.
 
-No install. Works on Mac and Windows in Chrome, Edge, Safari or Firefox. Your files are read inside your browser and never uploaded.
+<a href="https://atoz-coder.github.io/rekordbox-batch-history-export/"><img src="https://img.shields.io/badge/OPEN%20THE%20APP-d9472b?style=for-the-badge&logoColor=white" alt="Open the app" height="40"></a>
 
-## Features
+<sub>Free · Nothing to install · Your files never leave your computer</sub>
 
-| | |
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.png">
+  <img src="docs/images/stats-light.png" alt="Rekordbox Stats showing set totals and most played tracks" width="800">
+</picture>
+
+</div>
+
+## ✨ What you get
+
+- 📊 **Your stats:** how many sets you've played, your top tracks, artists and genres, favourite BPMs and keys, and how much you repeat yourself
+- 🎚️ **Every set:** each Rekordbox history with BPM, key and length for every track
+- 🔎 **Every track:** search everything you've ever played and see how often you played it
+- 📝 **Tracklists:** download any set, or all of them, as text files ready to paste into a post or a mix description
+- 🔌 **Laptop + USB together:** open both at once and a set that's on both only counts once
+
+## 🚀 How to use it
+
+**1. Close Rekordbox.** It saves your latest sets when it closes.
+
+**2. Open the app:** **[atoz-coder.github.io/rekordbox-batch-history-export](https://atoz-coder.github.io/rekordbox-batch-history-export/)**
+
+**3. Press *Open library file…* and pick your library:**
+
+| Where | Pick this file |
 |---|---|
-| **Stats** | Sets played, total plays, unique tracks and artists, hours of music, repeat rate, most played tracks, top artists, genres, BPM ranges, keys, plays per month |
-| **Sets** | Every set (Rekordbox *History*) with BPM, key and length per track; download any set as `.txt` |
-| **All tracks** | Searchable list of everything you've played, with play counts and last played date |
-| **Export TXT** | One `.txt` tracklist per set: a `.zip` download in the web app, or a folder on your Desktop in the Mac app |
-| **All libraries** | Combine your computer and USB sticks; a set that exists in both is counted once |
+| 🔌 **USB stick** | `PIONEER` › `rekordbox` › `exportLibrary.db` |
+| 🍎 **Mac** | `master.db` in your hidden Rekordbox folder: in the file window press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, paste `~/Library/Pioneer/rekordbox` and press <kbd>Enter</kbd> |
+| 🪟 **Windows** | `master.db`: paste `%APPDATA%\Pioneer\rekordbox` into the file window's address bar and press <kbd>Enter</kbd> |
 
-## Two ways to use it
+That's it. Your stats appear in a few seconds.
 
-| | Web app | Mac app |
-|---|---|---|
-| Setup | None, just open the link | Python 3.11+, one double-click |
-| Finding your library | You pick the file (see below) | Automatic, including USB sticks: plug in and press *Rescan* |
-| Export | `.zip` download | Folder on your Desktop |
-| Works on | Mac and Windows | Mac |
+> [!TIP]
+> Press **Open library file…** again to add more: open your laptop's `master.db` **and** your USB's `exportLibrary.db` to see everything in one place.
 
-Both use the same page and the same numbers.
+> [!CAUTION]
+> **USB sticks made with Rekordbox 6 can't be opened directly.** Rekordbox 6 saves sticks in an older format (no `exportLibrary.db` file).
+> **Do this instead:** plug the stick in while Rekordbox is open so it copies the stick's play history onto your computer, then open your computer's `master.db`.
+> Your Rekordbox 6 **library** (`master.db`) works fine; only Rekordbox 6 USB sticks are affected.
 
-## Web app
+<div align="center">
+<table>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/sets-dark.png"><img src="docs/images/sets-light.png" alt="Sets: every history with BPM, key and length"></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/charts-dark.png"><img src="docs/images/charts-light.png" alt="Charts: top artists and genres"></picture></td>
+</tr>
+<tr>
+<td align="center"><b>Every set</b>, track by track</td>
+<td align="center"><b>Top artists, genres</b>, BPM, keys and plays per month</td>
+</tr>
+</table>
+</div>
 
-1. **Close Rekordbox** so its latest histories are saved.
-2. Open **https://atoz-coder.github.io/rekordbox-batch-history-export/**
-3. Press **Open library file…** and pick one or more of:
+## ❓ Questions
 
-| Library | File |
+<details>
+<summary><b>Is my Rekordbox library safe?</b></summary>
+<br>
+Yes. The app only <i>reads</i> the file you pick, inside your own browser. It never changes your library, playlists, cues or USB stick, and nothing is uploaded anywhere.
+</details>
+
+<details>
+<summary><b>Which Rekordbox versions work?</b></summary>
+<br>
+
+| | Works? |
 |---|---|
-| USB stick | `PIONEER/rekordbox/exportLibrary.db` on the stick |
-| Mac | `~/Library/Pioneer/rekordbox/master.db`. The Library folder is hidden: in the file picker press **Cmd+Shift+G** and paste `~/Library/Pioneer/rekordbox` |
-| Windows | `%APPDATA%\Pioneer\rekordbox\master.db`. Paste `%APPDATA%\Pioneer\rekordbox` into the file picker's address bar |
+| Rekordbox 7 library (`master.db`) | ✅ |
+| Rekordbox 6 library (`master.db`) | ✅ |
+| USB stick exported by Rekordbox 7 (`exportLibrary.db`) | ✅ |
+| USB stick exported by Rekordbox 6 | ❌ (see the caution above for the workaround) |
+| Rekordbox 5 and older | ❌ |
+</details>
 
-The first time, it downloads a ~4 MB database engine. After that, reading a library takes a few seconds.
+<details>
+<summary><b>My newest set is missing</b></summary>
+<br>
+Close Rekordbox and open the file again. Rekordbox saves your history when it closes.
+</details>
 
-## Mac app
+<details>
+<summary><b>I can't find <code>master.db</code> on my Mac</b></summary>
+<br>
+It's in a folder macOS hides. In the file window press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, paste <code>~/Library/Pioneer/rekordbox</code>, press <kbd>Enter</kbd> and pick <code>master.db</code>. Ignore files like <code>master.backup…db</code>.
+</details>
 
-Use this if you want USB sticks found automatically, or exports saved straight to your Desktop.
+<details>
+<summary><b>It says the file "isn't a Rekordbox database"</b></summary>
+<br>
+Make sure you picked <code>master.db</code> or <code>exportLibrary.db</code>, not a backup or another file in the same folder. If it's definitely the right file, you may have a newer Rekordbox than this app knows about. Please <a href="https://github.com/AtoZ-Coder/rekordbox-batch-history-export/issues">open an issue</a>.
+</details>
 
-**Requirements:** macOS and Python **3.11 or newer**. Check with `python3 --version`. If it's older, install it from [python.org](https://www.python.org/downloads/) or with `brew install python`.
+<details>
+<summary><b>The same song shows up as two tracks</b></summary>
+<br>
+Songs are matched by artist + title. If the two files are tagged differently (for example "feat." vs "ft."), they count separately.
+</details>
 
-```bash
-git clone https://github.com/AtoZ-Coder/rekordbox-batch-history-export.git
-cd rekordbox-batch-history-export
-./start.command
-```
+## 💻 Prefer an app on your Mac?
 
-Or download the ZIP from GitHub (**Code → Download ZIP**), unzip it and double-click **`start.command`**.
+There's also a Mac version that finds your library and USB sticks **automatically** (no file picking) and saves tracklists straight to your Desktop.
 
-The first run creates a private Python environment in `.venv/` and installs [pyrekordbox](https://github.com/dylanljones/pyrekordbox). This takes about a minute and needs internet once. Then your browser opens at <http://127.0.0.1:8765>. To stop it, close the Terminal window or press `Ctrl+C`.
+<details>
+<summary><b>Set up the Mac app</b></summary>
+<br>
 
-> **macOS says the file "can't be opened"?** Right-click `start.command` → **Open** → **Open**. You only have to do this once. If it says the file isn't executable, run `chmod +x start.command`.
+You need **Python 3.11 or newer**. Get it from [python.org](https://www.python.org/downloads/) if you don't have it.
 
-From the terminal:
+1. On this page click **Code → Download ZIP**, then unzip it.
+2. Double-click **`start.command`**. The first time takes about a minute to set up.
+3. Your browser opens with your stats. Plug in a USB stick any time and press **↻ Rescan**.
 
-```bash
-./start.command list      # show which libraries were found
-./start.command export    # export every library to ~/Desktop/Rekordbox_Histories/
-```
+> [!NOTE]
+> If macOS says `start.command` "can't be opened", right-click it → **Open** → **Open**. You only need to do this once.
 
-The full guide, with troubleshooting, is in **[docs/GUIDE.md](docs/GUIDE.md)**.
+Prefer the terminal? `git clone https://github.com/AtoZ-Coder/rekordbox-batch-history-export.git`, then run `./start.command`.
+</details>
 
-## Is it safe for my library?
+---
 
-Yes. Neither version ever changes your files:
-- **Web app:** the browser reads the file you pick into memory. Nothing is uploaded or written back, and the page has no server.
-- **Mac app:** it copies each database to a temporary folder, reads the copy and deletes it. The page is only reachable from your own computer (`127.0.0.1`).
-
-## Limitations
-
-- **Rekordbox 6 and 7 libraries** (`master.db`) both work; they use the same format.
-- **USB sticks** need the `exportLibrary.db` file that Rekordbox 7 writes. Sticks exported by Rekordbox 6 only have the older `export.pdb`, which isn't read. Workaround: plug the stick in while Rekordbox is open so it imports the stick's play history, then open your `master.db` instead.
-- Tracks are matched by artist and title, so the same song from two different files counts as one track.
-- Rekordbox libraries are encrypted. Both versions use the key published by [pyrekordbox](https://github.com/dylanljones/pyrekordbox), so a future Rekordbox update could break reading until that's updated.
-
-## Development
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m rbstats                # run the Mac app
-.venv/bin/python -m unittest               # Python tests
-node --test tests/*.mjs                    # JavaScript tests (stats, export format)
-```
-
-The web app is the `rbstats/static/` folder. Every push to `main` runs the JS tests and publishes that folder to GitHub Pages (`.github/workflows/pages.yml`). See [docs/GUIDE.md#how-it-works](docs/GUIDE.md#how-it-works) for the code layout.
-
-Built on [pyrekordbox](https://github.com/dylanljones/pyrekordbox) and [sqlcipher-wasm](https://github.com/7mind/sqlcipher-wasm). Not affiliated with AlphaTheta or Pioneer DJ.
-
-## License
-
-[MIT](LICENSE)
+<div align="center">
+<sub>
+<a href="docs/GUIDE.md">Full guide &amp; troubleshooting</a> · <a href="docs/GUIDE.md#how-it-works">For developers</a> · <a href="LICENSE">MIT License</a><br>
+Built on <a href="https://github.com/dylanljones/pyrekordbox">pyrekordbox</a>. Not affiliated with AlphaTheta or Pioneer DJ.
+</sub>
+</div>

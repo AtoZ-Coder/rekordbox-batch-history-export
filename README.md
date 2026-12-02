@@ -25,8 +25,8 @@ Works with **your Rekordbox library on your Mac** and **any USB stick exported f
 **1. Download**
 
 ```bash
-git clone https://github.com/OWNER/REPO.git rekordbox-stats
-cd rekordbox-stats
+git clone https://github.com/AtoZ-Coder/rekordbox-batch-history-export.git
+cd rekordbox-batch-history-export
 ```
 
 Or, without git: click **Code → Download ZIP** on GitHub and unzip it.

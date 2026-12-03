@@ -71,6 +71,12 @@ HISTORY 2026-11-28
 
 Re-exporting overwrites the same files. Characters that aren't allowed in file names (`/ : * ? " < > |`) are replaced with `_`. Duplicate names get ` (2)`, ` (3)`… added.
 
+## Reading tracklists someone sent you
+
+If another DJ sends you their `Rekordbox_Histories.zip` (or loose `.txt` files), open the web app, press **Open library file…** and pick the `.zip` or the `.txt` files. You get the same Stats, Sets and All tracks views. A zip of the Mac app's Desktop folder works too.
+
+A tracklist only holds artist and title, so BPM, key, genre and hours stay empty. Dates come from the set name (`HISTORY 2026-11-28`). Tracks are split into artist and title at the first ` - `. You can open their zip together with your own library to compare: a set that's in both only counts once.
+
 ## Troubleshooting
 
 | Problem | Fix |

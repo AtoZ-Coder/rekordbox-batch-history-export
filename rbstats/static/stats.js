@@ -26,6 +26,29 @@ export function historyText(h) {
   return lines.join("\n") + "\n";
 }
 
+const DATE_RE = /(\d{4})[-./](\d{2})[-./](\d{2})/;
+/** "HISTORY 2024-05-01" -> "2024-05-01"; otherwise the fallback's date part. */
+export const dateOf = (name, fallback) => {
+  const m = DATE_RE.exec(name || "");
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : (fallback || "").slice(0, 10);
+};
+
+/** Reverse of historyText. A .txt only has artist and title, so BPM, key, genre and length stay empty. */
+export function parseHistoryText(text, fallbackName) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const name = lines[0].trim() || fallbackName || "History";
+  const tracks = [];
+  for (const line of lines.slice(1)) {
+    const m = /^\s*\d+\.\s+(.*\S)/.exec(line);
+    if (!m) continue;
+    // shortcut: splits on the first " - ", so an artist name containing " - " ends up partly in the title
+    const i = m[1].indexOf(" - ");
+    tracks.push({ title: i < 0 ? m[1] : m[1].slice(i + 3), artist: i < 0 ? "" : m[1].slice(0, i),
+                  genre: "", bpm: null, key: "", length: null });
+  }
+  return { name, date: dateOf(name), tracks };
+}
+
 export const safeName = n => (n || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/^[ .]+|[ .]+$/g, "") || "History";
 
 export function compute(histories) {

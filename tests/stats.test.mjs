@@ -1,7 +1,7 @@
 // Run: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compute, combine, sortSets, historyText, safeName } from "../rbstats/static/stats.js";
+import { compute, combine, sortSets, historyText, safeName, parseHistoryText } from "../rbstats/static/stats.js";
 import { b85decode } from "../rbstats/static/reader.js";
 
 const T = (title, artist, extra = {}) => ({ title, artist, genre: "", bpm: null, key: "", length: null, ...extra });
@@ -32,6 +32,14 @@ test("txt and names", () => {
   assert.equal(historyText({ name: "S", tracks: [T("T", "A"), T("U", "")] }), "S\n\n001. A - T\n002. U\n");
   assert.match(historyText({ name: "S", tracks: [] }), /\(no tracks\)/);
   assert.equal(safeName('a/b:c'), "a_b_c");
+});
+
+test("txt reads back", () => {
+  const h = parseHistoryText("\uFEFFHISTORY 2026-02-03\r\n\r\n001. A - T - Extended Mix\r\n002. U\r\n", "file");
+  assert.equal(h.date, "2026-02-03");
+  assert.deepEqual(h.tracks.map(t => [t.artist, t.title]), [["A", "T - Extended Mix"], ["", "U"]]);
+  assert.equal(parseHistoryText(historyText({ name: "S", tracks: [] })).tracks.length, 0);
+  assert.equal(parseHistoryText("", "fallback").name, "fallback");
 });
 
 test("base85 matches Python's b85decode", () => {

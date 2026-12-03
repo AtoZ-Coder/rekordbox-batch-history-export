@@ -73,7 +73,7 @@
   <h1>Rekordbox <span>Stats</span></h1>
   <select id="source" aria-label="Library"></select>
   <button id="refresh" title="Rescan for USB sticks" hidden>↻ Rescan</button>
-  <label class="btn" id="open" hidden>Open library file…<input type="file" id="file" accept=".db" multiple hidden></label>
+  <label class="btn" id="open" hidden>Open library file…<input type="file" id="file" accept=".db,.zip,.txt" multiple hidden></label>
   <button id="export" class="primary">Export TXT</button>
   <div class="tabs">
     <button data-tab="stats" class="on">Stats</button>
@@ -92,6 +92,7 @@
       <li><b>Mac:</b> <code>~/Library/Pioneer/rekordbox/master.db</code>. In the file picker press <b>Cmd+Shift+G</b> and paste <code>~/Library/Pioneer/rekordbox</code></li>
       <li><b>Windows:</b> <code>%APPDATA%\Pioneer\rekordbox\master.db</code>. Paste that path into the file picker's address bar</li>
     </ul>
+    <p>Got a <b>.zip of tracklists</b> from another DJ (made with <b>Export TXT</b>)? Open that instead. Text files only hold artist and title, so BPM, key, genre and hours stay empty.</p>
     <p class="sub">Press Open library file… again to add more files, for example your computer and a USB stick. Works with Rekordbox 6/7 libraries and USB sticks exported by Rekordbox 7.</p>
   </section>
   <section id="tab-stats"></section>
@@ -99,7 +100,7 @@
   <section id="tab-tracks" hidden></section>
 </main>
 <script type="module">
-import { compute, combine, sortSets, historyText, safeName } from "./stats.js";
+import { compute, combine, sortSets, historyText, safeName, parseHistoryText } from "./stats.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -158,21 +159,46 @@ async function loadData() {
   render();
 }
 
-async function openFiles(files) {
-  msg("Loading the database engine (first time only, about 4 MB)…");
-  const { readLibrary } = await import("./reader.js");
+function addLib(kind, label, histories) {
+  libs.push({ id: `file${libs.length}`, label, kind, histories });
+  current = libs.length > 1 ? "all" : libs[0].id;
+}
+
+/** Tracklists someone exported with this app: a .zip of .txt files, or the .txt files themselves. */
+async function readTracklists(files) {
+  const hs = [];
   for (const file of files) {
-    msg(`Reading ${file.name}…`);
-    try {
-      const { kind, histories } = await readLibrary(file);
-      const n = libs.filter(l => l.kind === kind).length + 1;
-      const label = (kind === "usb" ? "USB" : "Rekordbox library") + (n > 1 ? ` ${n}` : "");
-      libs.push({ id: `file${libs.length}`, label, kind, histories });
-      current = libs.length > 1 ? "all" : libs[0].id;
-    } catch (e) { msg(e.message); return; }
+    if (/\.txt$/i.test(file.name)) { hs.push(parseHistoryText(await file.text(), file.name.slice(0, -4))); continue; }
+    await loadJSZip();
+    const zip = await JSZip.loadAsync(file);
+    for (const f of Object.values(zip.files)) {
+      const base = f.name.split("/").pop();
+      if (f.dir || !/\.txt$/i.test(base) || base.startsWith("._") || f.name.startsWith("__MACOSX/")) continue;
+      hs.push(parseHistoryText(await f.async("string"), base.slice(0, -4)));
+    }
+    if (!hs.length) throw new Error(`"${file.name}" has no .txt tracklists in it.`);
+    addLib("txt", file.name.replace(/\.zip$/i, ""), hs.splice(0));
   }
+  if (hs.length) addLib("txt", hs.length === 1 ? hs[0].name : `Tracklists (${hs.length})`, hs);
+}
+
+async function openFiles(files) {
+  const dbs = files.filter(f => !/\.(zip|txt)$/i.test(f.name));
+  try {
+    await readTracklists(files.filter(f => !dbs.includes(f)));
+    if (dbs.length) {
+      msg("Loading the database engine (first time only, about 4 MB)…");
+      const { readLibrary } = await import("./reader.js");
+      for (const file of dbs) {
+        msg(`Reading ${file.name}…`);
+        const { kind, histories } = await readLibrary(file);
+        const n = libs.filter(l => l.kind === kind).length + 1;
+        addLib(kind, (kind === "usb" ? "USB" : "Rekordbox library") + (n > 1 ? ` ${n}` : ""), histories);
+      }
+    }
+  } catch (e) { msg(e.message); }
   fillPicker();
-  await loadData();
+  if (libs.length) await loadData();
 }
 
 function download(name, blob) {
@@ -180,9 +206,13 @@ function download(name, blob) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function exportZip() {
+async function loadJSZip() {
   if (!window.JSZip) await new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement("script"),
     { src: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", onload: ok, onerror: () => fail(new Error("Couldn't load the zip library.")) })));
+}
+
+async function exportZip() {
+  await loadJSZip();
   const zip = new JSZip(), used = new Set();
   for (const h of [...data.histories].reverse()) {
     let base = safeName(h.name), name = base, n = 2;
@@ -216,7 +246,7 @@ function renderStats() {
   el.innerHTML = `
     <div class="kpis">
       ${kpi(s.sets, "sets")}${kpi(s.plays, "plays")}${kpi(s.unique_tracks, "different tracks")}
-      ${kpi(s.unique_artists, "artists")}${kpi(s.hours, "hours")}${kpi(s.avg_tracks_per_set, "tracks per set")}
+      ${kpi(s.unique_artists, "artists")}${kpi(s.hours || "–", "hours")}${kpi(s.avg_tracks_per_set, "tracks per set")}
       ${kpi(s.repeat_rate + "%", "repeat plays")}
     </div>
     <p class="sub">${esc(data.label)} · ${esc(s.first_set)} → ${esc(s.last_set)}</p>

@@ -1,6 +1,8 @@
 // Reads Rekordbox databases entirely in the browser (GitHub Pages mode). Nothing is uploaded:
 // the file's bytes go into an in-memory SQLCipher (WebAssembly) and are queried there.
 
+import { dateOf } from "./stats.js";
+
 const SQLCIPHER = "https://cdn.jsdelivr.net/npm/@7mind.io/sqlcipher-wasm@1.4.0/lib/sqlite-api.mjs";
 
 // The same obfuscated keys pyrekordbox ships (base85 + XOR + zlib), so the plain key isn't in the source.
@@ -31,11 +33,6 @@ async function deobfuscate(blob) {
 let sqlitePromise;
 const sqlite = () => (sqlitePromise ??= import(SQLCIPHER).then(m => m.init()));
 
-const DATE_RE = /(\d{4})[-./](\d{2})[-./](\d{2})/;
-const dateOf = (name, fallback) => {
-  const m = DATE_RE.exec(name || "");
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : (fallback || "").slice(0, 10);
-};
 const num = v => (v === null || v === "" ? null : Number(v));
 
 const MASTER_SQL = `

@@ -24,6 +24,7 @@ Every set from your Rekordbox history, your most played tracks, and clean trackl
 - 🎚️ **Every set:** each Rekordbox history with BPM, key and length for every track
 - 🔎 **Every track:** search everything you've ever played and see how often you played it
 - 📝 **Tracklists:** download any set, or all of them, as text files ready to paste into a post or a mix description
+- 📨 **Read tracklists back:** open a `.zip` of tracklists another DJ sent you and see their stats
 - 🔌 **Laptop + USB together:** open both at once and a set that's on both only counts once
 
 ## 🚀 How to use it
@@ -44,6 +45,9 @@ That's it. Your stats appear in a few seconds.
 
 > [!TIP]
 > Press **Open library file…** again to add more: open your laptop's `master.db` **and** your USB's `exportLibrary.db` to see everything in one place.
+
+> [!TIP]
+> **Got tracklists from another DJ?** If they sent you the `.zip` from **Export TXT**, open that zip the same way to see their stats. Text files only hold artist and title, so BPM, key and genre stay empty.
 
 > [!CAUTION]
 > **USB sticks made with Rekordbox 6 can't be opened directly.** Rekordbox 6 saves sticks in an older format (no `exportLibrary.db` file).
